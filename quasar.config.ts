@@ -29,7 +29,7 @@ const IS_FLATPAK = process.env.M3_FLATPAK === 'true';
 // App
 const APP_NAME = `${name}${IS_TEST ? '-test' : ''}`;
 const PRODUCT_NAME = `${productName}${IS_TEST ? ' - Test' : ''}`;
-const APP_ID = `sircharlo.${APP_NAME}`;
+const APP_ID = `darkcodeyg.${APP_NAME}`;
 
 // M³'s package identity in the Microsoft Store, from the product's Product
 // identity page in Partner Center (Store ID 9PDC5BZ593BM). Public: every
@@ -268,6 +268,11 @@ export default defineConfig((ctx) => {
           files: ['!**/node_modules/robotjs/build/**'],
           hardenedRuntime: true,
           icon: getIconPath('icns'),
+          // The fork has no Apple certificate. Since electron-builder 26.15, a
+          // missing certificate skips signing altogether instead of falling
+          // back to an ad-hoc signature, which leaves an app that fails
+          // `codesign --verify`. '-' asks for the ad-hoc signature.
+          identity: '-',
           minimumSystemVersion: '13.0',
           target: {
             arch: ['universal'],
@@ -370,7 +375,7 @@ export default defineConfig((ctx) => {
           // `yarn generate:logos` fills (build/profiles/appx-win.json).
           target: IS_MSIX
             ? [{ arch: 'x64', target: 'appx' }]
-            : [{ arch: 'x64', target: 'nsis' }, 'portable'],
+            : [{ arch: 'x64', target: 'nsis' }],
         },
       },
       bundler: 'builder', // 'packager' or 'builder'

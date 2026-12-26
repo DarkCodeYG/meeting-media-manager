@@ -1,0 +1,258 @@
+name: Custom Build
+
+# The fork's own build: Windows (nsis, x64) and macOS (universal), without
+# certificates. Started by hand. On the default branch it also publishes a
+# GitHub release; on any other branch, and for a test build, it only leaves the
+# installers as run artifacts.
+#
+# The toolchain and steps follow upstream's build.yml: when a sync changes that
+# file (Node version, install, generate:*, yarn build), compare this one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      create-release:
+        description: 'Publish a GitHub release (default branch only)'
+        type: boolean
+        default: true
+      replace-release:
+        description: 'Replace the existing release and tag of this version'
+        type: boolean
+        default: false
+      test-build:
+        description: 'Build "Meeting Media Manager - Test", which keeps its own data (never released)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: custom-build-${{ github.ref }}
+  cancel-in-progress: false
+
+# bash everywhere: pwsh, the default on Windows, carries on after a failed
+# command in a multi-line step.
+defaults:
+  run:
+    shell: bash
+
+env:
+  NOTES_FILE: .github/custom-release-notes.md
+
+jobs:
+  # Everything that would stop the release, checked before the long builds.
+  prepare:
+    name: Check version and release notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      basename: ${{ steps.check.outputs.basename }}
+      release: ${{ steps.check.outputs.release }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check
+        id: check
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          REPLACE: ${{ inputs.replace-release }}
+          TEST_BUILD: ${{ inputs.test-build }}
+          # GITHUB_TOKEN can't create a release for a commit whose workflow
+          # files differ from the default branch's.
+          WANTED: ${{ inputs.create-release && !inputs.test-build && github.ref_name == github.event.repository.default_branch }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          name=meeting-media-manager
+          if [ "$TEST_BUILD" = true ]; then name="$name-test"; fi
+          {
+            echo "basename=$name-$version"
+            echo "release=$WANTED"
+            echo "version=$version"
+          } >> "$GITHUB_OUTPUT"
+          echo "Version $version, test build: $TEST_BUILD, release: $WANTED"
+
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-custom\.[0-9]+$ ]]; then
+            echo "::error::package.json has version $version, not X.Y.Z-custom.N."
+            exit 1
+          fi
+          if [ "$WANTED" != true ]; then exit 0; fi
+
+          # The app doesn't know that custom.0 is the first of its version: with
+          # updates turned off, it would keep announcing the installed release
+          # as a new one (getPreviousVersion in src/utils/general.ts).
+          if [[ "$version" == *-custom.0 ]]; then
+            echo "::error::$version can't be released: releases start at custom.1."
+            exit 1
+          fi
+          if ! grep -qE "v${version//./\\.}([^0-9]|$)" "$NOTES_FILE"; then
+            echo "::error::$NOTES_FILE doesn't mention v$version: write the release notes first."
+            exit 1
+          fi
+          # The tag too: a release for an existing tag would keep pointing at
+          # that tag's old commit.
+          if [ "$REPLACE" != true ] && gh api "repos/$GH_REPO/git/ref/tags/v$version" --silent 2> /dev/null; then
+            echo "::error::v$version already exists. Raise the version in package.json, or run again with 'Replace the existing release'."
+            exit 1
+          fi
+
+  quality:
+    name: Lint and test
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: 'yarn'
+      - name: Install X11 development libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxtst-dev libxinerama-dev libx11-xcb-dev libxkbcommon-x11-dev libxss-dev libpng-dev libpng++-dev
+      - name: Install dependencies
+        run: yarn install --immutable
+      - name: Prepare Quasar
+        run: yarn quasar prepare
+      - name: Lint files
+        run: yarn lint
+      - name: Run tests
+        run: yarn test:unit
+
+  # Alongside the checks rather than after them, so that a failed test still
+  # leaves installers to try. The release needs both.
+  build:
+    name: Build (${{ matrix.name }})
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      # A failure on one system mustn't throw away the other's installer.
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            suffix: x64.exe
+          - name: macOS
+            os: macos-latest
+            suffix: universal.dmg
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: 'yarn'
+      - name: Install dependencies
+        run: yarn install --immutable
+      # `yarn build` fetches FFmpeg itself (scripts/fetch-ffmpeg.mjs). No
+      # SENTRY_* here: the fork sends no error reports to upstream. Without
+      # --publish=never, electron-builder publishes by itself in CI.
+      - name: Build Electron app
+        env:
+          TEST_VERSION: ${{ inputs.test-build }}
+        run: |
+          yarn generate:icons
+          yarn generate:logos
+          yarn build --publish=never
+      # An app that looks for its updates upstream would replace itself with
+      # upstream's release.
+      - name: Check where the app looks for updates
+        env:
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          shopt -s nullglob
+          feeds=(
+            dist/electron/Packaged/win-unpacked/resources/app-update.yml
+            dist/electron/Packaged/mac-universal/*.app/Contents/Resources/app-update.yml
+          )
+          found=0
+          for feed in "${feeds[@]}"; do
+            if [ ! -f "$feed" ]; then continue; fi
+            cat "$feed"
+            grep -qx "owner: $OWNER" "$feed"
+            found=1
+          done
+          [ "$found" = 1 ]
+      - name: Check the macOS signature
+        if: runner.os == 'macOS'
+        run: |
+          for app in dist/electron/Packaged/mac-universal/*.app; do
+            codesign --verify --deep --strict --verbose=1 "$app"
+          done
+      - name: Upload the installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: M3-custom-${{ matrix.name }}
+          path: dist/electron/Packaged/${{ needs.prepare.outputs.basename }}-${{ matrix.suffix }}
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Create release
+    needs: [prepare, quality, build]
+    if: ${{ needs.prepare.outputs.release == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the installers
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create the release
+        env:
+          BASENAME: ${{ needs.prepare.outputs.basename }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          REPLACE: ${{ inputs.replace-release }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          files=(
+            "artifacts/$BASENAME-x64.exe"
+            "artifacts/$BASENAME-universal.dmg"
+          )
+          ls -l "${files[@]}"
+
+          cp "$NOTES_FILE" notes.md
+          printf '\n---\n\nBuilt from commit %s\n' "$GITHUB_SHA" >> notes.md
+
+          # Uploaded to a draft first, so that a failure here leaves the release
+          # being replaced alone. A draft doesn't create its tag.
+          draft="$tag-run-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gh release create "$draft" "${files[@]}" \
+            --draft \
+            --title "$tag" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA"
+
+          if [ "$REPLACE" = true ]; then
+            if gh release view "$tag" > /dev/null 2>&1; then
+              gh release delete "$tag" --yes
+            fi
+            if gh api "repos/$GH_REPO/git/ref/tags/$tag" --silent 2> /dev/null; then
+              gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$tag"
+            fi
+          fi
+
+          gh release edit "$draft" --tag "$tag" --target "$GITHUB_SHA" --draft=false
