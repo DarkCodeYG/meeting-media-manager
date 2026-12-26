@@ -4,6 +4,21 @@
 
 For the full list of changes between versions, see our CHANGELOG.md file on GitHub.
 
+## v26.12.5-custom.1
+
+### ✨ New Features
+
+- ✨ **Based on M³ v26.12.5**: The fork was made anew on top of the original M³ v26.12.5. It comes with what the original gained since v26.5.0, such as the redesigned interface and settings, settings search, media notes, preparing media, undo in the media list, Remote View and the Zoom Meeting Manager (beta, Windows).
+- ✨ **Talk Titles**: Show the title and the speaker of the public talk, the circuit overseer's talks and the service talk on the media window, in place of the yeartext. A card can also be added to any other section, to show a talk title or an announcement. Turn it on under **Talk title and clock** in the settings.
+- ✨ **Clock and Notices Before the Meeting**: Show the current time and a countdown under the yeartext before the meeting starts, and notices during the last minute. Turn each of them on under **Talk title and clock** in the settings.
+- ✨ **Bethel Speaker's Visit**: Set the date of the visit and the time of the service talk, and that day's media list gets a service talk section, while the clock and the background music go by that time.
+- ✨ **Subtitles for Your Own Videos**: Videos that you add yourself, or put in the watched folder, now show subtitles too: from a `.vtt` or `.srt` file next to the video, from those that JW publishes, or from inside the video, in that order. Subtitles found while a video plays appear right away. A meeting's video that has no subtitles yet gets another search when it's played, too. **Enable subtitles** has to be on.
+
+### 🐞 Bug Fixes
+
+- 🐞 **Another Video's Subtitles**: An item whose video is replaced with another version or another file no longer keeps the subtitles of the one before.
+- 🐞 **Cut-Off JW Logo**: An outdated icon font left by an old version no longer cuts off the logo of the yeartext screen: it's deleted, and downloaded again.
+
 ## UPCOMING VERSION
 
 ### ✨ New Features
