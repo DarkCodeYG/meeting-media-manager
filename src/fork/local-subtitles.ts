@@ -38,10 +38,12 @@ const isSameVideo = (url: string, previousUrl: string) => {
 };
 
 /**
- * Finds the subtitles of the user's own videos (see subtitles.ts) that have
- * none, once they're added, once subtitles are turned on, and when they're
- * played: M³ itself only looks when it adds a publication's video. Never
- * holds anything up: it can take a download.
+ * Finds the subtitles of the videos that have none (see subtitles.ts): of the
+ * user's own once they're added, once subtitles are turned on, and when
+ * they're played; of a meeting's only when they're played. M³ itself looks for
+ * those as it fetches the meeting, but only then: they stay without if that
+ * failed, or if the file is gone since. Never holds anything up: it can take a
+ * download.
  * @param days The days of the media list.
  */
 export const useLocalSubtitles = (days: Readonly<Ref<DateInfo[]>>) => {
@@ -51,7 +53,7 @@ export const useLocalSubtitles = (days: Readonly<Ref<DateInfo[]>>) => {
   );
 
   // What was found for each file since the app started, '' for nothing (by
-  // getFileKey: another file can take its place).
+  // getSearchKey: another file can take its place).
   const found = new Map<string, string>();
   const searches = new Map<string, Promise<string>>();
   // The file that the subtitles of a watched-folder item are for.
@@ -83,13 +85,17 @@ export const useLocalSubtitles = (days: Readonly<Ref<DateInfo[]>>) => {
   };
 
   const setSubtitles = (
-    video: { uniqueId: string; url: string },
+    video: { isLocal: boolean; uniqueId: string; url: string },
     subtitlesUrl: string,
   ) => {
     // Not on the item it was looked up for: refreshing the media may have
     // replaced it meanwhile.
-    for (const { item, url } of getLocalVideos()) {
-      if (item.uniqueId !== video.uniqueId || !isSameVideo(url, video.url)) {
+    for (const { isLocal, item, url } of getVideos()) {
+      if (
+        isLocal !== video.isLocal ||
+        item.uniqueId !== video.uniqueId ||
+        !isSameVideo(url, video.url)
+      ) {
         continue;
       }
       item.subtitlesUrl = subtitlesUrl;
@@ -99,10 +105,21 @@ export const useLocalSubtitles = (days: Readonly<Ref<DateInfo[]>>) => {
     }
   };
 
-  const search = (key: string, path: string, date: Date, duration?: number) => {
+  // The user can have added a meeting's video too, and more is tried for that.
+  const getSearchKey = (fileKey: string, isLocal: boolean) =>
+    isLocal ? fileKey : `meeting|${fileKey}`;
+
+  const search = (
+    key: string,
+    path: string,
+    { date, isLocal }: Video,
+    duration?: number,
+  ) => {
     const running = searches.get(key);
     if (running) return running;
-    const started = findSubtitles(path, date, duration)
+    const started = findSubtitles(path, date, duration, {
+      isMeetingVideo: !isLocal,
+    })
       .then((subtitlesUrl) => {
         found.set(key, subtitlesUrl);
         return subtitlesUrl;
@@ -128,7 +145,7 @@ export const useLocalSubtitles = (days: Readonly<Ref<DateInfo[]>>) => {
     video: Video,
     { isRetry = false, searchAgain = false } = {},
   ): Promise<void> => {
-    const { date, item, url } = video;
+    const { isLocal, item, url } = video;
     // Kept, since the item can change while this waits.
     const { duration, uniqueId } = item;
     try {
@@ -138,15 +155,16 @@ export const useLocalSubtitles = (days: Readonly<Ref<DateInfo[]>>) => {
       if (await hasSubtitles(item, key)) return;
       // The player asks for the file again only when its URL changes, and the
       // new one may well be in the same place.
-      if (item.subtitlesUrl) setSubtitles({ uniqueId, url }, '');
+      if (item.subtitlesUrl) setSubtitles({ isLocal, uniqueId, url }, '');
 
-      const known = found.get(key);
+      const searchKey = getSearchKey(key, isLocal);
+      const known = found.get(searchKey);
       const isKnown =
         known !== undefined &&
         (known ? await isStillThere(known) : !searchAgain);
       const subtitlesUrl = isKnown
         ? known
-        : await search(key, path, date, duration);
+        : await search(searchKey, path, video, duration);
 
       // Another file took its place meanwhile: these are the previous one's.
       if (
@@ -159,7 +177,7 @@ export const useLocalSubtitles = (days: Readonly<Ref<DateInfo[]>>) => {
       }
       if (!subtitlesUrl || !isEnabled.value) return;
       watchedFiles.set(uniqueId, { key, subtitlesUrl });
-      setSubtitles({ uniqueId, url }, subtitlesUrl);
+      setSubtitles({ isLocal, uniqueId, url }, subtitlesUrl);
     } catch (error) {
       errorCatcher(error, {
         contexts: { fn: { name: 'ensureSubtitles', uniqueId, url } },
@@ -237,7 +255,7 @@ export const useLocalSubtitles = (days: Readonly<Ref<DateInfo[]>>) => {
       }
       const video = getVideos().find(({ item }) => isPlaying(item));
       if (!video) return;
-      if (video.isLocal) await ensureSubtitles(video, { searchAgain: true });
+      await ensureSubtitles(video, { searchAgain: true });
       const { subtitlesUrl } = video.item;
       if (
         subtitlesUrl &&

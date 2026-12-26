@@ -17,16 +17,23 @@ import {
 } from './subtitle-files';
 
 /**
- * Subtitles for videos that aren't fetched for a meeting. Upstream only finds
- * those of publication media, whose symbol and track it knows; a video the
- * user added or put in the watched folder is just a file. Its subtitles are,
- * in this order:
+ * Subtitles for videos that upstream has none for. It only finds those of
+ * publication media, whose symbol and track it knows; a video the user added
+ * or put in the watched folder is just a file. Its subtitles are, in this
+ * order:
  *
  * 1. a file the user put next to it (`talk.mp4` and `talk.vtt` or `talk.srt`);
  * 2. the ones JW publishes for it, if it still has JW's file name. They're
  *    placed clear of text in the picture, unlike the same video's own track;
  * 3. its own subtitle track, which the media window can't show from inside
  *    the video.
+ *
+ * A meeting's video can be without them too: upstream looks once, as it
+ * fetches the meeting, and never for a video it only knows by its document.
+ * The file next to such a video isn't the user's: M³ downloaded it with the
+ * video, in the video's language. So the published ones come first there, in
+ * the language chosen for subtitles. FFmpeg stays out of it: songs, which have
+ * no subtitles at all, would keep it busy each time one is played.
  */
 
 const { basename, extname, extractSubtitles, fs, join, pathToFileURL } =
@@ -156,21 +163,29 @@ const getEmbeddedSubtitlesUrl = async (
  * @param videoPath The video.
  * @param date The date it's for.
  * @param duration How long it is, in seconds, if known.
+ * @param options What else is known about it.
+ * @param options.isMeetingVideo Whether M³ fetched it for a meeting.
  * @returns The URL of a WebVTT file, or '' without subtitles.
  */
 export const findSubtitles = async (
   videoPath: string,
   date: Date | string,
   duration?: number,
+  { isMeetingVideo = false } = {},
 ) => {
   try {
     if (!isVideo(videoPath)) return '';
     // Not there yet while it's still downloading: its name is enough to look
     // for published subtitles.
     const isThere = await pathExists(videoPath);
+    const getSidecar = async () =>
+      isThere ? getSidecarSubtitlesUrl(videoPath, date) : '';
+    const getPublished = () => getPublishedSubtitlesUrl(videoPath, duration);
+
+    if (isMeetingVideo) return (await getPublished()) || (await getSidecar());
     return (
-      (isThere && (await getSidecarSubtitlesUrl(videoPath, date))) ||
-      (await getPublishedSubtitlesUrl(videoPath, duration)) ||
+      (await getSidecar()) ||
+      (await getPublished()) ||
       (isThere ? await getEmbeddedSubtitlesUrl(videoPath, date) : '')
     );
   } catch (error) {

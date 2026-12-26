@@ -10,7 +10,7 @@ them all with `git grep -n "src/fork" -- src ':!src/fork'`.
 | Talk title and speaker on the media window       | `TalkTitleCard.vue`, `TalkTitleRestoreButton.vue`, `AnnouncementTitleMenuItem.vue`, `talk-title.ts`, `shown-talk-title.ts`, `section-config.ts` |
 | Clock, countdown and notices before the meeting  | `PreMeetingDisplay.vue`, `pre-meeting.ts`, `notice-size.ts`                                                                                     |
 | Bethel speaker's visit (service talk section)    | `service-talk.ts`                                                                                                                               |
-| Subtitles for the user's own videos              | `local-subtitles.ts`, `subtitles.ts`, `subtitle-files.ts`, `subtitle-cues.ts`, `published-subtitles.ts`, `src-electron/main/subtitles.ts`       |
+| Subtitles for videos that upstream has none for  | `local-subtitles.ts`, `subtitles.ts`, `subtitle-files.ts`, `subtitle-cues.ts`, `published-subtitles.ts`, `src-electron/main/subtitles.ts`       |
 | JW logo drawn with an outdated icon font         | `stale-icon-font.ts`                                                                                                                            |
 | Settings, their types and translations           | `settings.ts`, `types.ts`, `i18n/`                                                                                                              |
 | What the windows send to and get from each other | `main-window.ts`, `media-window.ts`                                                                                                             |

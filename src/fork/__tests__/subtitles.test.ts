@@ -209,6 +209,29 @@ describe('findSubtitles', () => {
     expect(askedFor()).toEqual(['CHS', 'KO']);
   });
 
+  it("prefers what JW publishes to the file M³ put next to a meeting's video", async () => {
+    const video = await put('Publications/lffv_KO/lffv_KO_191_r480P.mp4');
+    const vtt = await put('Publications/lffv_KO/lffv_KO_191_r480P.vtt');
+    const findForMeeting = () =>
+      findSubtitles(video, DATE, 100, { isMeetingVideo: true });
+    embed();
+    settings.langSubtitles = 'CHS';
+
+    expect(await findForMeeting()).toBe(pathToFileURL(vtt));
+
+    publish();
+    expect(await findForMeeting()).toContain('/Publications/lffv_CHS/');
+  });
+
+  it("doesn't take those of a meeting's video out of it", async () => {
+    const video = await put('Publications/sjjm_KO/sjjm_KO_001_r720P.mp4');
+    embed();
+    expect(
+      await findSubtitles(video, DATE, 100, { isMeetingVideo: true }),
+    ).toBe('');
+    expect(extractSubtitles).not.toHaveBeenCalled();
+  });
+
   it("doesn't use the subtitles of a video of another length", async () => {
     const video = await put('media/thv_E_01.mp4');
     publish(300);

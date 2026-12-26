@@ -153,8 +153,12 @@ describe('subtitles of the videos in the media list', () => {
     expect(getItem('added')?.subtitlesUrl).toBe('file:///media/added.vtt');
     expect(getItem('watched')?.subtitlesUrl).toBe('file:///media/watched.vtt');
     expect(getItem('child')?.subtitlesUrl).toBe('file:///media/child.vtt');
+    // Those of a meeting's video are for M³ to find, until it's played.
+    expect(getItem('meeting')?.subtitlesUrl).toBeUndefined();
     expect(findSubtitles).toHaveBeenCalledTimes(3);
-    expect(findSubtitles).toHaveBeenCalledWith('/media/added.mp4', DATE, 60);
+    expect(findSubtitles).toHaveBeenCalledWith('/media/added.mp4', DATE, 60, {
+      isMeetingVideo: false,
+    });
   });
 
   it('are found once a video is added, without searching the others again', async () => {
@@ -324,6 +328,7 @@ describe('subtitles of the videos in the media list', () => {
       '/watched/talk.avi',
       DATE,
       60,
+      { isMeetingVideo: false },
     );
     play(getItem('talk'));
     await settle();
@@ -433,7 +438,7 @@ describe('subtitles of the video that is playing', () => {
     expect(getItem('talk')?.subtitlesUrl).toBe('');
   });
 
-  it('are searched for again each time a local video starts', async () => {
+  it('are searched for again each time the video starts', async () => {
     vi.mocked(findSubtitles).mockResolvedValue('');
     setItems(video('one'), video('meeting', { source: 'dynamic' }));
     await start();
@@ -444,9 +449,91 @@ describe('subtitles of the video that is playing', () => {
       await settle();
     }
     const searched = vi.mocked(findSubtitles).mock.calls.map(([path]) => path);
-    // Once as it's added and twice as it's played. Those of a meeting's video
-    // are for M³ to find.
-    expect(searched).toEqual(Array(3).fill('/media/one.mp4'));
+    expect(searched).toEqual([
+      // As it's added.
+      '/media/one.mp4',
+      '/media/one.mp4',
+      '/media/meeting.mp4',
+      '/media/one.mp4',
+      '/media/meeting.mp4',
+    ]);
+  });
+
+  it.each([
+    ['M³ found none as it fetched the meeting', ''],
+    ['their file is gone', 'file:///Publications/gone.vtt'],
+  ])("are found for a meeting's video when %s", async (_, subtitlesUrl) => {
+    setItems(
+      video('group', {
+        children: [video('meeting', { source: 'dynamic', subtitlesUrl })],
+        isVideo: false,
+        source: 'dynamic',
+      }),
+    );
+    files.set('/media/meeting.mp4', 1);
+    await start();
+    expect(findSubtitles).not.toHaveBeenCalled();
+
+    play(getItem('meeting'));
+    await settle();
+
+    expect(playing()).toBe('file:///media/meeting.vtt');
+    expect(getItem('meeting')?.subtitlesUrl).toBe('file:///media/meeting.vtt');
+    expect(findSubtitles).toHaveBeenCalledExactlyOnceWith(
+      '/media/meeting.mp4',
+      DATE,
+      60,
+      { isMeetingVideo: true },
+    );
+  });
+
+  it("are those M³ found for a meeting's video, as long as they're there", async () => {
+    const subtitlesUrl = has('file:///Publications/meeting.vtt');
+    setItems(video('meeting', { source: 'dynamic', subtitlesUrl }));
+    await start();
+    play(getItem('meeting'));
+    await settle();
+    expect(playing()).toBe(subtitlesUrl);
+    expect(findSubtitles).not.toHaveBeenCalled();
+  });
+
+  it("don't take the place of those of the same video in a meeting's media", async () => {
+    const fileUrl = 'file:///Publications/film.mp4';
+    const subtitlesUrl = has('file:///Publications/chosen-language.vtt');
+    const meetingVideo = video('film', {
+      fileUrl,
+      source: 'dynamic',
+      subtitlesUrl,
+    });
+    // Upstream makes both ids from the date and the file.
+    const addedVideo = video('film', { fileUrl });
+    setItems(meetingVideo, addedVideo);
+    await start();
+
+    const items =
+      useJwStore().lookupPeriod[CONG_ID]?.[0]?.mediaSections[0]?.items;
+    expect(items?.map((item) => item.subtitlesUrl)).toEqual([
+      subtitlesUrl,
+      'file:///Publications/film.vtt',
+    ]);
+  });
+
+  it("are searched for apart from those of the same video in a meeting's media", async () => {
+    vi.mocked(findSubtitles).mockResolvedValue('');
+    const fileUrl = 'file:///Publications/film.mp4';
+    const meetingVideo = video('meeting', { fileUrl, source: 'dynamic' });
+    setItems(meetingVideo);
+    await start();
+    play(getItem('meeting'));
+    await settle();
+
+    // More is tried for a video the user added.
+    vi.mocked(findSubtitles).mockResolvedValue(has('file:///made/film.vtt'));
+    setItems(meetingVideo, video('added', { fileUrl }));
+    await settle();
+
+    expect(getItem('added')?.subtitlesUrl).toBe('file:///made/film.vtt');
+    expect(getItem('meeting')?.subtitlesUrl).toBeUndefined();
   });
 
   it('are loaded again when they had to be made again in the same place', async () => {
