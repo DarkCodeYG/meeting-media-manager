@@ -6,6 +6,11 @@ import type {
 } from 'src/types';
 
 import { CUSTOM_MEDIA_SECTIONS_ID } from 'src/constants/media';
+import {
+  forkDefaultSettings,
+  meetingDisplaySettings,
+  serviceTalkSettings,
+} from 'src/fork/settings';
 
 // Enum Types
 export const RESOLUTIONS = ['240p', '360p', '480p', '720p', '1080p'] as const;
@@ -178,6 +183,7 @@ export const settingsDefinitions: SettingsItems = {
     subgroup: 'specialDates',
     unless: 'disableMediaFetching',
   },
+  ...serviceTalkSettings,
   meetingScheduleChangeDate: {
     group: 'congregationMeetings',
     type: 'date',
@@ -332,6 +338,7 @@ export const settingsDefinitions: SettingsItems = {
     subgroup: 'media-display',
     type: 'toggle',
   },
+  ...meetingDisplaySettings,
   enableMusicButton: {
     group: 'mediaRetrievalPlayback',
     subgroup: 'setupWizard.backgroundMusic',
@@ -1326,6 +1333,7 @@ export const settingsDefinitions: SettingsItems = {
 /* eslint-enable perfectionist/sort-objects */
 
 export const defaultSettings: SettingsValues = {
+  ...forkDefaultSettings,
   addMediaButtonSections: [
     'pt',
     'lac',

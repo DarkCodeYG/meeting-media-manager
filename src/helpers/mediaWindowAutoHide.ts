@@ -1,4 +1,5 @@
 import { i18n } from 'boot/i18n';
+import { shownTalkTitle } from 'src/fork/shown-talk-title';
 import { errorCatcher } from 'src/helpers/error-catcher';
 import { log } from 'src/shared/vanilla';
 import { useCurrentStateStore } from 'stores/current-state';
@@ -36,7 +37,10 @@ export const triggerMediaWindowAutoHide = (startPlayback: boolean) => {
     const currentState = useCurrentStateStore();
 
     if (startPlayback) {
-      shouldAutoHideAfterPlayback = !currentState.mediaWindowVisible;
+      // Media that takes over from a talk title, which showed the window.
+      const tookOver = shouldAutoHideAfterPlayback && !!shownTalkTitle.value;
+      shouldAutoHideAfterPlayback =
+        !currentState.mediaWindowVisible || tookOver;
       log(
         ` [Media window] Auto-hide ${shouldAutoHideAfterPlayback ? 'armed' : 'skipped'} for playback`,
         'mediaPlayback',

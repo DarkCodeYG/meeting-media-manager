@@ -8,6 +8,7 @@ import {
   CUSTOM_MEDIA_SECTIONS_ID,
   standardSections,
 } from 'src/constants/media';
+import { SERVICE_TALK_SECTION } from 'src/fork/section-config';
 import {
   findMediaSection,
   getOrCreateMediaSection,
@@ -74,6 +75,7 @@ export function useMediaSection(mediaList: MediaSectionWithConfig) {
   const hasAddMediaButton = computed(() => {
     const uniqueId = mediaList.config?.uniqueId;
     if (!uniqueId) return false;
+    if (uniqueId === SERVICE_TALK_SECTION) return true;
 
     const configuredSections =
       currentStateStore.currentSettings?.addMediaButtonSections;
@@ -90,9 +92,11 @@ export function useMediaSection(mediaList: MediaSectionWithConfig) {
   const isSongButton = computed(() => {
     if (!mediaList.config) return false;
     if (someItemsAreHidden.value) return false;
-    const sectionSometimesContainSongs = ['circuit-overseer', 'pt'].includes(
-      mediaList.config.uniqueId,
-    );
+    const sectionSometimesContainSongs = [
+      'circuit-overseer',
+      'pt',
+      SERVICE_TALK_SECTION,
+    ].includes(mediaList.config.uniqueId);
     return !sectionContainsSongs.value && sectionSometimesContainSongs;
   });
 

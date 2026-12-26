@@ -12,6 +12,7 @@ import { i18n } from 'boot/i18n';
 import { defineStore, storeToRefs } from 'pinia';
 import { AUTO_START_WINDOW_HOURS } from 'src/constants/date';
 import { MEDIA_STOP_FADE_DURATION_SECONDS } from 'src/constants/media';
+import { isBethelSpeakerDate } from 'src/fork/service-talk';
 import {
   enrichSongsWithMetadata,
   fetchSongLibrary,
@@ -272,7 +273,9 @@ export const useMusicStore = defineStore('music', () => {
   // ─── Computed ──────────────────────────────────────────────────────────────
 
   const isMeetingToday = computed(
-    () => isSelectedDayToday.value && !!selectedDayMeetingType.value,
+    () =>
+      isSelectedDayToday.value &&
+      (!!selectedDayMeetingType.value || isBethelSpeakerDate(getClockDate())),
   );
 
   const isMeetingStartTimeInPast = computed(() => timeUntilMeeting.value <= 0);

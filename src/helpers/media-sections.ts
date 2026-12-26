@@ -9,6 +9,10 @@ import type {
 
 import { i18n } from 'boot/i18n';
 import { getMeetingSections, standardSections } from 'src/constants/media';
+import {
+  keepsSectionWithoutMedia,
+  pickTalkTitleConfig,
+} from 'src/fork/section-config';
 import { isCoWeek, isMeetingDay } from 'src/helpers/date';
 import { withLockRetry } from 'src/helpers/fs-retry';
 import { isExpectedNetworkPathAccessError } from 'src/shared/filesystem-errors';
@@ -165,7 +169,13 @@ export const getDisplayedMediaSections = (
   sectionsWithConfig.forEach((section) => {
     const sectionId = section.config.uniqueId;
     if (sectionsToShow.includes(sectionId)) return;
-    if (isMeetingToday && !section.items?.length) return;
+    if (
+      isMeetingToday &&
+      !section.items?.length &&
+      !keepsSectionWithoutMedia(section.config)
+    ) {
+      return;
+    }
     sectionsToShow.push(sectionId);
   });
 
@@ -325,7 +335,10 @@ export const createMeetingSections = (day: DateInfo) => {
     const calculatedConfig = getMeetingSectionConfigs(section);
     const mediaSection = getOrCreateMediaSection(day.mediaSections, section);
     const existingTitle = mediaSection.config.documentTitle;
-    mediaSection.config = calculatedConfig;
+    mediaSection.config = {
+      ...calculatedConfig,
+      ...pickTalkTitleConfig(mediaSection.config),
+    };
     // Preserve a manually set public talk title across media refreshes. The
     // Watchtower title is reapplied separately via applyFetchedSectionTitles,
     // so only the pt section needs its title carried over here.

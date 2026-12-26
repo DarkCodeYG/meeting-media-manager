@@ -1,3 +1,4 @@
+import { withForkMessages } from 'src/fork/i18n';
 import messages from 'src/i18n';
 import { createI18n } from 'vue-i18n';
 
@@ -10,7 +11,7 @@ const i18n = createI18n<MessageSchema, MessageLanguages, false>({
   fallbackLocale: 'en',
   legacy: false,
   locale: 'en',
-  messages,
+  messages: withForkMessages(messages),
 });
 
 export default defineBoot(({ app }) => {

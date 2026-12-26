@@ -18,9 +18,14 @@
       <!-- eslint-disable next-line vue/no-v-html -->
       <div
         id="yeartext"
-        class="center"
+        class="center fork-base-text"
+        :class="{ 'fork-base-text-hidden': isBaseTextFading }"
         :style="yeartextFontStyle"
-        v-html="sanitize(yeartext || '')"
+        v-html="sanitize(getBaseText() || '')"
+      />
+      <PreMeetingDisplay
+        :font-style="yeartextFontStyle"
+        :state="preMeetingState"
       />
       <div
         v-if="!hideMediaLogo && jwIconsFontLoaded"
@@ -189,6 +194,8 @@ import {
 import DOMPurify from 'dompurify';
 import { useQuasar } from 'quasar';
 import { MEDIA_STOP_FADE_DURATION_SECONDS } from 'src/constants/media';
+import { useForkMediaWindow } from 'src/fork/media-window';
+import PreMeetingDisplay from 'src/fork/PreMeetingDisplay.vue';
 import {
   createAudioOutputRecovery,
   isAudioOutputError,
@@ -1295,6 +1302,12 @@ const { data: yeartext } = useBroadcastChannel<
 >({
   name: 'yeartext',
 });
+
+const {
+  getBaseText,
+  isFading: isBaseTextFading,
+  preMeetingState,
+} = useForkMediaWindow(yeartext);
 
 // Receive current writing script and language code for yeartext font selection
 const { data: currentScript } = useBroadcastChannel<string, string>({

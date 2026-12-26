@@ -1,3 +1,5 @@
+import type { ForkMediaSectionConfig } from 'src/fork/types';
+
 import type { JwLangCode } from './jw/lang';
 import type { PublicationFetcher } from './jw/publications';
 import type { VideoMarker } from './jw/sqlite';
@@ -141,7 +143,7 @@ export interface MediaPositionReport {
 /** What the Prepare view (MediaPrepareDialog) shows a media item as. */
 export type MediaPrepareKind = 'audio' | 'image' | 'video';
 
-export interface MediaSection {
+export interface MediaSection extends ForkMediaSectionConfig {
   bgColor?: string;
   documentTitle?: string;
   jwIconKeyword?: string;

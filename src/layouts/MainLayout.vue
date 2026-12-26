@@ -152,6 +152,7 @@ import {
   GRAPHICS_MODE_MIGRATION,
   GRAPHICS_SETTINGS_ROUTE,
 } from 'src/constants/graphics';
+import { useForkMainWindow } from 'src/fork/main-window';
 import {
   cleanCache,
   cleanPersistedStores,
@@ -1468,6 +1469,8 @@ const { post: postObsEnabled } = useBroadcastChannel<
 >({
   name: 'obs-enabled',
 }); // Send obsEnable to the media player page using useBroadcastChannel
+
+useForkMainWindow();
 
 const handleAutoUpdatesToggled = (event: Event) => {
   if (!(event as CustomEvent<boolean>).detail) return;

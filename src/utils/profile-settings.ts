@@ -18,6 +18,7 @@ interface ProfileSettingsExport {
 const settingsKeys = Object.keys(defaultSettings) as (keyof SettingsValues)[];
 
 const DATE_SETTINGS = [
+  'bethelSpeakerDate',
   'coWeek',
   'meetingScheduleChangeDate',
   'memorialDate',

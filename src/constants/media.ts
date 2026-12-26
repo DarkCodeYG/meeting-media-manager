@@ -56,6 +56,7 @@ export const standardSections: MediaSectionIdentifier[] = [
   'ayfm',
   'circuit-overseer',
   'lac',
+  'service-talk', // The fork's (see src/fork/service-talk.ts)
   'tgw',
   'wt',
 ];

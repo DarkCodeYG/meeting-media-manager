@@ -26,12 +26,14 @@ describe('profile settings utilities', () => {
   it('leaves out the dates it cannot read', () => {
     expect(
       normalizeProfileSettings({
+        bethelSpeakerDate: 'soon' as never,
         congregationName: 'Springfield',
         coWeek: '22/03/2027',
         meetingScheduleChangeDate: '2027/02/30',
         memorialDate: '2027/03/22',
       }),
     ).toMatchObject({
+      bethelSpeakerDate: null,
       congregationName: 'Springfield',
       coWeek: null,
       meetingScheduleChangeDate: null,

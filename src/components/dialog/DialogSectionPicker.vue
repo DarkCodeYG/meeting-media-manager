@@ -54,6 +54,7 @@ import type { MediaSectionIdentifier, MediaSectionWithConfig } from 'src/types';
 import BaseDialog from 'components/dialog/BaseDialog.vue';
 import { storeToRefs } from 'pinia';
 import { getMeetingSections } from 'src/constants/media';
+import { SERVICE_TALK_SECTION } from 'src/fork/section-config';
 import { isCoWeek, isMeetingDay, isWeMeetingDay } from 'src/helpers/date';
 import { getJwIconFromKeyword } from 'src/helpers/fonts';
 import { getTextColor } from 'src/helpers/media-sections';
@@ -87,6 +88,7 @@ const availableSections = computed(() => {
     .filter((section) => section.config)
     .filter((section) => {
       if (!section.config) return false;
+      if (section.config.uniqueId === SERVICE_TALK_SECTION) return true;
       if (isMeetingDay(selectedDateObject.value?.date)) {
         return getMeetingSections(
           isWeMeetingDay(selectedDateObject.value?.date) ? 'we' : 'mw',

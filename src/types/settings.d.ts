@@ -1,6 +1,7 @@
 import type { MessageSchema } from 'boot/i18n';
 import type { LanguageValue } from 'src/constants/locales';
 import type { RESOLUTIONS } from 'src/constants/settings';
+import type { ForkSettingsSubgroup, ForkSettingsValues } from 'src/fork/types';
 
 import type { JwLangCode } from './jw/lang';
 import type { MediaSectionIdentifier } from './media';
@@ -261,7 +262,8 @@ export type SettingsItemSubgroup =
   | 'timerDisplay'
   | 'undo'
   | 'zoomIntegration'
-  | 'zoomMeetingManager';
+  | 'zoomMeetingManager'
+  | ForkSettingsSubgroup;
 
 export type SettingsItemType =
   | 'button'
@@ -277,7 +279,7 @@ export type SettingsItemType =
   | 'time'
   | 'toggle';
 
-export interface SettingsValues {
+export interface SettingsValues extends ForkSettingsValues {
   addMediaButtonSections: MediaSectionIdentifier[];
   autoStartAtLogin: boolean;
   autoStartMusic: boolean;

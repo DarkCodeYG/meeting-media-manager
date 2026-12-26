@@ -253,6 +253,7 @@
             </q-item-section>
           </q-item>
         </template>
+        <AnnouncementTitleMenuItem />
         <template v-if="selectedDayHasMeeting">
           <q-item-label header>{{ t('for-remote-participants') }}</q-item-label>
           <q-item
@@ -489,6 +490,8 @@ import { storeToRefs } from 'pinia';
 import { useLocale } from 'src/composables/useLocale';
 import { useSpecialWeek } from 'src/composables/useSpecialWeek';
 import { SORTER } from 'src/constants/general';
+import AnnouncementTitleMenuItem from 'src/fork/AnnouncementTitleMenuItem.vue';
+import { isBethelSpeakerDate } from 'src/fork/service-talk';
 import {
   isCoWeek,
   isMemorialDay,
@@ -674,6 +677,7 @@ const hasAddedMedia = (day: DateInfo) =>
 const getDayStatus = (day: DateInfo): CalendarDayStatus | undefined => {
   const addedMedia = hasAddedMedia(day);
   const isEventDay = !!getMeetingType(day.date) || isMemorialDay(day.date);
+  if (!isEventDay && isBethelSpeakerDate(day.date)) return 'ready';
   if (!isEventDay && !addedMedia) return undefined;
   if (day.status === 'error') return 'error';
   const specialWeek = isEventDay ? getSpecialWeek(day.date) : undefined;

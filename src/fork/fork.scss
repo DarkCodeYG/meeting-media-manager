@@ -1,0 +1,52 @@
+// Global styles of the fork's features (see README.md), added to the app's in
+// quasar.config.ts. Those of a single component are in the component.
+
+// The section of a Bethel speaker's service talk, in the colour of the other
+// special sections (see app.scss).
+.bg-service-talk {
+  background: $additional;
+}
+
+.text-service-talk {
+  color: $additional;
+}
+
+.media-section.service-talk:before {
+  background: $additional;
+}
+
+// A talk title shown on the media window, in the place and the font of the
+// yeartext.
+#yeartext {
+  &.fork-base-text {
+    transition: opacity 0.4s ease;
+  }
+
+  &.fork-base-text-hidden {
+    opacity: 0;
+  }
+
+  .fork-talk-heading,
+  .fork-talk-speaker {
+    font-size: 3.5vw;
+    line-height: 1.4;
+  }
+
+  .fork-talk-heading {
+    margin-bottom: 0.5em;
+    font-weight: 700;
+  }
+
+  .fork-talk-title {
+    font-size: 6vw;
+    font-weight: 700;
+    line-height: 1.3;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  .fork-talk-speaker {
+    margin-top: 1em;
+    text-align: right;
+  }
+}

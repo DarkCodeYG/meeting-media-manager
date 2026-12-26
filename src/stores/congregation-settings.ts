@@ -90,6 +90,9 @@ export const backfillQuickStartTourSeen = (
  * `defaultSettings` for every key, including these.
  */
 export const missingSettingsBackfillOverrides: Partial<SettingsValues> = {
+  // The fork's: profiles from before this setting never had the past days'
+  // folders in their watched folder deleted.
+  deletePastWatchedFolders: false,
   // Their videos stay those of the media language: "Did you know?" suggests
   // the local variant where there's one. New congregations get 'auto'.
   langVariant: 'none',

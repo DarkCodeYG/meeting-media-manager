@@ -28,6 +28,7 @@
       @update-color="updateSectionColor"
       @update-label="updateSectionLabel"
     />
+    <TalkTitleCard :config="mediaList.config" />
     <!-- Empty State -->
     <EmptyState
       v-if="(isEmpty || someItemsAreHidden) && !pendingImportCount"
@@ -165,6 +166,7 @@ import DialogAddDivider from 'components/dialog/DialogAddDivider.vue';
 import { storeToRefs } from 'pinia';
 import { useMediaDragAndDrop } from 'src/composables/useMediaDragAndDrop';
 import { useMediaSection } from 'src/composables/useMediaSection';
+import TalkTitleCard from 'src/fork/TalkTitleCard.vue';
 import {
   getTextColor,
   saveWatchedMediaLayout,

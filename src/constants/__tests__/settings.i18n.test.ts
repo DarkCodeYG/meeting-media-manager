@@ -1,4 +1,5 @@
 import { settingsDefinitions } from 'src/constants/settings';
+import { withForkMessages } from 'src/fork/i18n';
 import en from 'src/i18n/en.json';
 import { describe, expect, it } from 'vitest';
 
@@ -6,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 // t(`${settingId}-explain`). A missing key shows the raw identifier instead
 // (obsEnableRecordingControls did, in every language, for almost a year).
 describe('settings i18n', () => {
-  const keys = new Set(Object.keys(en));
+  const keys = new Set(Object.keys(withForkMessages({ en }).en));
   const visibleSettings = Object.entries(settingsDefinitions)
     .filter(([, definition]) => !definition.hidden)
     .map(([settingId]) => settingId);

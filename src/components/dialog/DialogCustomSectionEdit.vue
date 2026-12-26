@@ -187,6 +187,7 @@ import BaseDialog from 'components/dialog/BaseDialog.vue';
 import ConfirmDialog from 'components/dialog/ConfirmDialog.vue';
 import { storeToRefs } from 'pinia';
 import { MW_MEETING_SECTIONS, WE_MEETING_SECTIONS } from 'src/constants/media';
+import { SERVICE_TALK_SECTION } from 'src/fork/section-config';
 import {
   addSection,
   deleteSection,
@@ -244,6 +245,7 @@ const handleOrderChange = () => {
     'circuit-overseer',
     'lac',
     'pt',
+    SERVICE_TALK_SECTION,
     'tgw',
     'wt',
   ]);
@@ -365,6 +367,7 @@ const initializeValues = () => {
   );
   const meetingSections = new Set([
     'circuit-overseer',
+    SERVICE_TALK_SECTION,
     ...MW_MEETING_SECTIONS,
     ...WE_MEETING_SECTIONS,
   ]);

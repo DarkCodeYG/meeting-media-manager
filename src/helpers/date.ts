@@ -2,6 +2,8 @@ import type { DateInfo, SettingsValues } from 'src/types';
 
 import { i18n } from 'boot/i18n';
 import { WEEKS_TO_FETCH } from 'src/constants/date';
+import { keepsSectionWithoutMedia } from 'src/fork/section-config';
+import { getServiceTalkStartOn } from 'src/fork/service-talk';
 import { getDevMeetingOn } from 'src/helpers/dev-state';
 import { errorCatcher } from 'src/helpers/error-catcher';
 import { keepMediaItemNotes } from 'src/helpers/media-item-notes';
@@ -422,7 +424,9 @@ function resetDay(day: DateInfo) {
         );
         s.items = (s.items || []).filter((i) => i.source !== 'dynamic');
       });
-      day.mediaSections = day.mediaSections.filter((s) => s.items?.length);
+      day.mediaSections = day.mediaSections.filter(
+        (s) => s.items?.length || keepsSectionWithoutMedia(s.config),
+      );
     }
 
     const removed = totalBefore - countMedia(day);
@@ -533,7 +537,11 @@ export const getTodaysMeetingStartDateTime = (
     const meetingDay =
       !!currentState.isSelectedDayToday &&
       !!currentState.selectedDayMeetingType;
-    if (!meetingDay) return null;
+    if (!meetingDay) {
+      return currentState.isSelectedDayToday
+        ? getServiceTalkStartOn(new Date(referenceDate))
+        : null;
+    }
 
     return getMeetingStartOn(
       new Date(referenceDate),

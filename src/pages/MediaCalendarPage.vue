@@ -250,6 +250,7 @@ import { useMediaUndoShortcut } from 'src/composables/useMediaUndoShortcut';
 import { useQuickStartTour } from 'src/composables/useQuickStartTour';
 import { SORTER } from 'src/constants/general';
 import { MEDIA_STOP_FADE_DURATION_SECONDS } from 'src/constants/media';
+import { isBethelSpeakerDate } from 'src/fork/service-talk';
 import { isCoWeek, isMemorialDay, isWeMeetingDay } from 'src/helpers/date';
 import {
   isDateReminderSilenced,
@@ -1065,7 +1066,9 @@ const goToNextDayWithMedia = (ignoreTodaysDate = false) => {
               (section) => !!section.items?.length,
             );
             return (
-              (getMeetingType(day.date) ?? isMemorialDay(day.date)) || hasMedia
+              (getMeetingType(day.date) ?? isMemorialDay(day.date)) || // NOSONAR: boolean OR, not a default
+              hasMedia ||
+              isBethelSpeakerDate(day.date)
             );
           })
           .map((day) => day.date)

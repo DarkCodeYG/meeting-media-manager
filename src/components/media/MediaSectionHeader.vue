@@ -189,6 +189,8 @@
           </q-btn>
         </template>
 
+        <TalkTitleRestoreButton :config="mediaList.config" />
+
         <!-- Add Media Button -->
         <template v-if="hasAddMediaButton">
           <q-btn
@@ -246,6 +248,8 @@ import { storeToRefs } from 'pinia';
 import { useQuasar } from 'quasar';
 import { useMediaSection } from 'src/composables/useMediaSection';
 import { useMediaSectionRepeat } from 'src/composables/useMediaSectionRepeat';
+import { SERVICE_TALK_SECTION } from 'src/fork/section-config';
+import TalkTitleRestoreButton from 'src/fork/TalkTitleRestoreButton.vue';
 import { getJwIconFromKeyword } from 'src/helpers/fonts';
 import { log } from 'src/shared/vanilla';
 import { useCurrentStateStore } from 'stores/current-state';
@@ -302,6 +306,10 @@ const showColorPicker = ref(false);
 const moreOptionsMenuActive = ref(false);
 
 // Computed properties
+const startsWithSong = computed(() =>
+  ['pt', SERVICE_TALK_SECTION].includes(props.mediaList.config?.uniqueId),
+);
+
 const buttonLabel = computed(() => {
   if (currentSettings.value?.compactAddMediaButton !== false) {
     return undefined;
@@ -310,7 +318,7 @@ const buttonLabel = computed(() => {
   if (!$q.screen.gt.xs) return undefined;
 
   if (props.isSongButton) {
-    return props.mediaList.config?.uniqueId === 'pt'
+    return startsWithSong.value
       ? t('add-an-opening-song')
       : t('add-a-closing-song');
   }
@@ -320,7 +328,7 @@ const buttonLabel = computed(() => {
 
 const tooltipText = computed(() => {
   if (props.isSongButton) {
-    return props.mediaList.config?.uniqueId === 'pt'
+    return startsWithSong.value
       ? t('add-an-opening-song')
       : t('add-a-closing-song');
   }
