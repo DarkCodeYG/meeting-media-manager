@@ -14,6 +14,7 @@ import type {
 import { Buffer } from 'buffer'; // NOSONAR: this is not nodejs Buffer, it's the browser one
 import { Platform } from 'quasar';
 import { FULL_HD } from 'src/constants/media';
+import { getPublishedSubtitles } from 'src/fork/published-subtitles';
 import { errorCatcher } from 'src/helpers/error-catcher';
 import { noticeUnopenableMedia } from 'src/helpers/unopenable-media';
 import {
@@ -406,7 +407,10 @@ const getSubtitlesUrlInLanguage = async (
   comparisonDuration: number,
   versions: MediaVersions | undefined,
 ) => {
-  const { duration, subtitles } = await getJwMediaInfo(publication);
+  const { duration, subtitles } = await getPublishedSubtitles(
+    publication,
+    getJwMediaInfo,
+  );
   if (!subtitles) return '';
   if (duration && Math.abs(duration - comparisonDuration) > 10) {
     // Subtitles of another film than the local version
@@ -473,7 +477,7 @@ export const getSubtitlesUrl = async (
   multimediaItem: MultimediaItem,
   comparisonDuration: number,
 ) =>
-  isVideo(multimediaItem.FilePath)
+  multimediaItem.MimeType?.includes('video') || isVideo(multimediaItem.FilePath)
     ? getSubtitlesUrlOfPublication(
         {
           issue: multimediaItem.IssueTagNumber,

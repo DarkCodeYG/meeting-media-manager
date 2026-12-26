@@ -21,6 +21,11 @@ const { errorCatcher } = vi.hoisted(() => {
   return { errorCatcher: vi.fn() };
 });
 vi.mock('src/helpers/error-catcher', () => ({ errorCatcher }));
+// The fork asks there too (see src/fork/published-subtitles.ts).
+vi.mock('src/utils/api', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  fetchPubMediaLinks: async () => null,
+}));
 vi.mock('src/utils/fs', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getPublicationDirectory: async ({ langwritten, pub }: PublicationFetcher) =>

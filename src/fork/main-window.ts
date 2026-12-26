@@ -3,6 +3,7 @@ import { useCurrentStateStore } from 'stores/current-state';
 import { useJwStore } from 'stores/jw';
 import { computed, onMounted, watch } from 'vue';
 
+import { useLocalSubtitles } from './local-subtitles';
 import { usePreMeetingPublisher } from './pre-meeting';
 import { hasServiceTalkChanges, syncServiceTalkSections } from './service-talk';
 import { useTalkTitlePublisher } from './talk-title';
@@ -21,6 +22,7 @@ export const useForkMainWindow = () => {
     () => jwStore.lookupPeriod?.[currentState.currentCongregation] ?? [],
   );
 
+  useLocalSubtitles(days);
   const talkTitle = useTalkTitlePublisher(days);
   const preMeeting = usePreMeetingPublisher();
 

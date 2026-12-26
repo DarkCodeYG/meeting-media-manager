@@ -15,6 +15,15 @@
   background: $additional;
 }
 
+// Subtitles: fonts made for the screen for Chinese and Korean (the browser's
+// default for them is a thin serif on Windows), large enough for the hall.
+::cue {
+  font-family:
+    'Microsoft YaHei', 'Malgun Gothic', 'PingFang SC', 'Apple SD Gothic Neo',
+    sans-serif;
+  font-size: 3vw;
+}
+
 // A talk title shown on the media window, in the place and the font of the
 // yeartext.
 #yeartext {

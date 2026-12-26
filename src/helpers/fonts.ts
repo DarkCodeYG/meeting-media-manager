@@ -6,6 +6,7 @@ import {
   fallbackJwIconsGlyphMap,
   keywordToJwIconMapping,
 } from 'src/constants/jw-icons';
+import { removeStaleIconFont } from 'src/fork/stale-icon-font';
 import { errorCatcher } from 'src/helpers/error-catcher';
 import { getFilesystemErrorCode } from 'src/shared/filesystem-errors';
 import { fetchRaw, shouldReportCaughtError } from 'src/utils/api';
@@ -584,6 +585,7 @@ export const getLocalFontPath = async (fontName: FontName) => {
 
   localFontPathPromises[fontName] = (async () => {
     const fontsDir = await getFontsPath();
+    await removeStaleIconFont(fontsDir, fontName);
     const existingFontPath = await getExistingLocalFontPath(fontsDir, fontName);
 
     if (existingFontPath) {

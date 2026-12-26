@@ -281,6 +281,16 @@ export interface ElectronApi {
     opts: ExtractNestedZipEntryOptions,
   ) => Promise<UnzipResult>;
   /**
+   * Takes the first subtitle track out of a video, as a WebVTT file in
+   * `outputDir`, which must be the app's Temp folder. Answers its path, or ''
+   * if the video has no subtitles in text form.
+   */
+  extractSubtitles: (
+    videoPath: string,
+    ffmpegPath: string,
+    outputDir: string,
+  ) => Promise<string>;
+  /**
    * Converts a file URL to a file path.
    *
    * @param fileurl File URL
@@ -723,6 +733,7 @@ export type ElectronIpcInvokeKey =
   | 'exportHtmlToPdf'
   | 'extractFromRemoteJwpub'
   | 'extractNestedZipEntry'
+  | 'extractSubtitles'
   | 'forgetRemoteViewDevice'
   | 'get-graphics-status'
   | 'getAllScreens'

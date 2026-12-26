@@ -39,19 +39,27 @@ describe('getLocalFontPath', () => {
     await remove(appDataPath);
   });
 
-  it('reuses the legacy cached JW-Icons font without refetching it', async () => {
+  // The fork's: upstream reuses it, though it's another font (see
+  // src/fork/stale-icon-font.ts).
+  it('deletes the legacy cached JW-Icons font and fetches the current one', async () => {
     const fontsDir = join(appDataPath, 'Fonts');
     await ensureDir(fontsDir);
     const legacyFontPath = join(fontsDir, 'JW-Icons.woff2');
     await writeFile(legacyFontPath, Buffer.from('cached-font'));
+    const store = useJwStore();
+    store.urlVariables.base = 'example.org';
+    store.fontUrls['jw-icons-all'] = 'https://example.org/jw-icons-all.woff';
 
     const { fetchRaw } = await import('src/utils/api');
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Response(Buffer.from('fresh-font')),
+    );
     const { getLocalFontPath } = await import('../fonts');
 
-    await expect(getLocalFontPath('jw-icons-all')).resolves.toBe(
-      legacyFontPath,
-    );
-    expect(fetchRaw).not.toHaveBeenCalled();
+    const fontPath = await getLocalFontPath('jw-icons-all');
+    expect(fontPath).toBe(join(fontsDir, 'jw-icons-all.woff'));
+    expect(await readFile(fontPath, 'utf8')).toBe('fresh-font');
+    expect(await pathExists(legacyFontPath)).toBe(false);
   });
 
   it('reuses a cached .woff file when no .woff2 cache entry exists', async () => {

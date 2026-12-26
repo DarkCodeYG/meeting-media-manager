@@ -30,6 +30,9 @@ vi.mock('@vueuse/core', async (importOriginal) => ({
   ...(await importOriginal<typeof VueUse>()),
   useBroadcastChannel: ({ name }: { name: string }) => channel(name),
 }));
+vi.mock('../subtitles', () => ({
+  findSubtitles: async () => 'file:///media/talk.vtt',
+}));
 vi.mock('src/helpers/notifications', () => ({
   createTemporaryNotification: vi.fn(),
 }));
@@ -126,6 +129,30 @@ describe('useForkMainWindow', () => {
 
     expect(channel(PRE_MEETING_CHANNEL).post).toHaveBeenCalledOnce();
     expect(channel(TALK_TITLE_CHANNEL).post).toHaveBeenCalledOnce();
+  });
+
+  it("finds the subtitles of the user's own videos", async () => {
+    settings().enableSubtitles = true;
+    const day = useJwStore().lookupPeriod[CONG_ID]?.[0];
+    day?.mediaSections.push({
+      config: { uniqueId: 'pt' },
+      items: [
+        {
+          fileUrl: 'file:///media/talk.mp4',
+          isVideo: true,
+          source: 'additional',
+          title: 'Talk',
+          type: 'media',
+          uniqueId: 'talk',
+        },
+      ],
+    });
+
+    await vi.waitFor(() => {
+      expect(day?.mediaSections[0]?.items?.[0]?.subtitlesUrl).toBe(
+        'file:///media/talk.vtt',
+      );
+    });
   });
 
   it("follows the date of the Bethel speaker's visit", async () => {

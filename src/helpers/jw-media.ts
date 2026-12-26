@@ -40,6 +40,10 @@ import {
 import { JPG_EXTENSIONS } from 'src/constants/media';
 import mepslangs from 'src/constants/mepslangs';
 import {
+  copySidecarSubtitles,
+  getWatchedVideoSubtitles,
+} from 'src/fork/subtitle-files';
+import {
   isClearingCache,
   waitForCacheClear,
 } from 'src/helpers/cache-clear-lock';
@@ -1780,6 +1784,7 @@ export const copyToDatedAdditionalMedia = async (
     }
     if (filepathToCopy !== datedAdditionalMediaPath) {
       await copy(filepathToCopy, datedAdditionalMediaPath);
+      await copySidecarSubtitles(filepathToCopy, datedAdditionalMediaPath);
     }
     if (addToAdditionMediaMap) {
       await addToAdditionMediaMapFromPath(
@@ -4779,6 +4784,11 @@ export const watchedItemMapper: (
         title,
         type: 'media',
         uniqueId,
+        ...(await getWatchedVideoSubtitles(
+          uniqueId,
+          watchedItemPath,
+          parentDate,
+        )),
       },
     ];
   } catch (e) {

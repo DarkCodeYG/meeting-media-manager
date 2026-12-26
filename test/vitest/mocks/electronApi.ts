@@ -87,6 +87,7 @@ export const electronApi: ElectronApi = {
   extractNestedZipEntry: function () {
     throw new Error('Function not implemented.');
   },
+  extractSubtitles: async () => '',
   fileUrlToPath,
   focusMainWindow: () => undefined,
   focusMediaWindow: function () {

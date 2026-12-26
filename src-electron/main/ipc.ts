@@ -127,6 +127,7 @@ import {
   executeQuery,
   isDbCorrupt,
 } from 'src-electron/main/sqlite';
+import { extractSubtitles } from 'src-electron/main/subtitles';
 import {
   allowTimerRemoteThroughFirewall,
   getTimerRemoteFirewallStatus,
@@ -751,6 +752,13 @@ handleIpcInvoke(
   // Its paths are checked there (see conversion-paths.ts).
   (_e, path: string, ffmpegPath: string, outputDir: string) =>
     createVideoFromNonVideo(path, ffmpegPath, outputDir),
+);
+
+handleIpcInvoke(
+  'extractSubtitles',
+  // Its paths are checked there too.
+  (_e, videoPath: string, ffmpegPath: string, outputDir: string) =>
+    extractSubtitles(videoPath, ffmpegPath, outputDir),
 );
 
 handleIpcInvoke(

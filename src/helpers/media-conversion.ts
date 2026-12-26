@@ -2,6 +2,7 @@ import type { QNotifyUpdateOptions } from 'quasar';
 import type { MediaConversionJob, MediaItem, PlaybackProblem } from 'src/types';
 
 import { i18n } from 'boot/i18n';
+import { copySidecarSubtitles } from 'src/fork/subtitle-files';
 import { getTodaysMeetingStartDateTime } from 'src/helpers/date';
 import { errorCatcher } from 'src/helpers/error-catcher';
 import { getThumbnailUrl, setupFFmpeg } from 'src/helpers/fs';
@@ -822,6 +823,7 @@ const placeConvertedFile = async (
 
   const destination = await getImportedDestination(job);
   await putInPlace(job, tempPath, destination);
+  await copySidecarSubtitles(job.sourcePath, destination);
   if (destination !== job.sourcePath) {
     await remove(job.sourcePath).catch(() => undefined);
   }

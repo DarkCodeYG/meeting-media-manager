@@ -119,6 +119,7 @@ const electronApi: ElectronApi = {
     invoke('extractFromRemoteJwpub', source, outputDir, request),
   extractNestedZipEntry: (i, e, o, op) =>
     invoke('extractNestedZipEntry', i, e, o, op),
+  extractSubtitles: (v, fP, oD) => invoke('extractSubtitles', v, fP, oD),
   fileUrlToPath,
   focusMainWindow: () => send('focusMainWindow'),
   focusMediaWindow: () => send('focusMediaWindow'),
