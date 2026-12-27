@@ -331,6 +331,7 @@ import {
   isJwPlaylist,
   isJwpub,
   isPdf,
+  isPinyinSong,
   isRemoteFile,
   isVideo,
   readPositionReport,
@@ -1436,6 +1437,35 @@ const restoreAdditionalSongsForPinyin = async (
       isCoWeek(selectedDateObject.value?.date),
     );
   }
+};
+
+// Whether the profile's media was fetched with the pinyin songs on
+const hasPinyinMedia = () =>
+  (lookupPeriod.value?.[currentCongregation.value] ?? []).some((day) =>
+    day.mediaSections?.some((section) =>
+      section.items?.some(
+        (item) => item.source === 'dynamic' && isPinyinSong(item.fileUrl),
+      ),
+    ),
+  );
+
+// Make the pinyin toggle show what the chosen profile's media was fetched
+// with. When the app starts, this page is there before a profile is chosen:
+// nothing is known about its settings or media until then.
+const syncPinyinState = () => {
+  const settings = currentSettings.value;
+  if (!settings) return;
+
+  const madeWithPinyin = hasPinyinMedia();
+  if (!settings.enablePinyinSongs) {
+    currentState.pinyinActive = false;
+    // Turned off since the media was fetched: it has to be fetched again (see
+    // the pinyinActive watcher)
+    if (madeWithPinyin) return;
+  } else if (settings.pinyinSongFolder && madeWithPinyin) {
+    currentState.pinyinActive = true;
+  }
+  lastPinyinState = currentState.pinyinActive;
 };
 
 // Handle pinyin state change: save additional songs, reset all media, re-fetch, re-add songs
@@ -3493,24 +3523,18 @@ onMounted(() => {
     currentSettings.value?.pinyinSongFolder &&
     !currentState.pinyinActive
   ) {
-    const days = lookupPeriod.value?.[currentCongregation.value] ?? [];
-    const hasPinyinMedia = days.some((day) =>
-      day.mediaSections?.some((section) =>
-        section.items?.some(
-          (item) =>
-            item.source === 'dynamic' &&
-            item.fileUrl?.includes('sjjm_s-Pi_CHS'),
-        ),
-      ),
-    );
-    if (hasPinyinMedia) {
+    if (hasPinyinMedia()) {
       currentState.pinyinActive = true;
     }
   }
 
   // Detect pinyin state change (settings disabled or toggled while page was unmounted)
   let pinyinChanged = false;
-  if (!currentSettings.value?.enablePinyinSongs && currentState.pinyinActive) {
+  if (
+    currentSettings.value &&
+    !currentSettings.value.enablePinyinSongs &&
+    currentState.pinyinActive
+  ) {
     currentState.pinyinActive = false;
     pinyinChanged = true;
   } else if (
@@ -3562,6 +3586,8 @@ onMounted(() => {
     async (newVal, oldVal) => {
       if (oldVal === undefined) return;
       if (newVal === oldVal) return;
+      // Only shown right now (see syncPinyinState): the media is right already
+      if (newVal === lastPinyinState) return;
       lastPinyinState = newVal;
       await handlePinyinChange(newVal);
     },
@@ -3593,6 +3619,7 @@ watch(
   () => currentCongregation.value,
   (newCongregation, oldCongregation) => {
     if (!newCongregation || newCongregation === oldCongregation) return;
+    syncPinyinState();
     // Reset first, rather than leaving whatever day the previous
     // congregation had selected in place until goToNextDayWithMedia()
     // manages to recompute one - that recompute depends on this
