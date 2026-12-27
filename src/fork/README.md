@@ -11,6 +11,7 @@ them all with `git grep -n "src/fork" -- src ':!src/fork'`.
 | Clock, countdown and notices before the meeting  | `PreMeetingDisplay.vue`, `pre-meeting.ts`, `notice-size.ts`                                                                                     |
 | Bethel speaker's visit (service talk section)    | `service-talk.ts`                                                                                                                               |
 | Subtitles for videos that upstream has none for  | `local-subtitles.ts`, `subtitles.ts`, `subtitle-files.ts`, `subtitle-cues.ts`, `published-subtitles.ts`, `src-electron/main/subtitles.ts`       |
+| Media language of a Mandarin congregation        | `meeting-language.ts`                                                                                                                           |
 | JW logo drawn with an outdated icon font         | `stale-icon-font.ts`                                                                                                                            |
 | Settings, their types and translations           | `settings.ts`, `types.ts`, `i18n/`                                                                                                              |
 | What the windows send to and get from each other | `main-window.ts`, `media-window.ts`                                                                                                             |

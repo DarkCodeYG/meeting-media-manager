@@ -12,6 +12,7 @@ import type {
 
 import { i18n } from 'boot/i18n';
 import { storeToRefs } from 'pinia';
+import { toWrittenLanguage } from 'src/fork/meeting-language';
 import { createTemporaryNotification } from 'src/helpers/notifications';
 import { log } from 'src/shared/vanilla';
 import { fetchJson } from 'src/utils/api';
@@ -66,8 +67,9 @@ export const findMeetingMediaLanguage = async (
 ): Promise<JwLangCode | null> => {
   const languages = await getMeetingLanguages();
   const language = languages.find((l) => l?.languageGuid === languageGuid);
+  const code = toWrittenLanguage(language?.code);
   const mediaLanguage = useJwStore().jwLanguages.list.find(
-    (l) => l.langcode === language?.code,
+    (l) => l.langcode === code,
   );
   if (mediaLanguage) return mediaLanguage.langcode;
 
