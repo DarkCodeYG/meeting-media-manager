@@ -4,6 +4,12 @@
 
 For the full list of changes between versions, see our CHANGELOG.md file on GitHub.
 
+## v26.12.5-custom.2
+
+### 🐞 Bug Fixes
+
+- 🐞 **Chinese Publication Titles**: Some Chinese titles in **Exclude videos from these publications during the Congregation Bible Study** were shown with HTML code. Only the title is shown now, and typing it finds the publication.
+
 ## v26.12.5-custom.1
 
 ### ✨ New Features
