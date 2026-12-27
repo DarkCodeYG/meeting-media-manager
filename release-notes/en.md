@@ -4,6 +4,14 @@
 
 For the full list of changes between versions, see our CHANGELOG.md file on GitHub.
 
+## v26.12.5-custom.3
+
+### 🐞 Bug Fixes
+
+- 🐞 **Pinyin Toggle**: When M³ was closed with **Pinyin songs** on and started again, the toggle looked off although the pinyin songs were still in use. It now shows as on.
+- 🐞 **Pinyin Song Files**: When the file of a pinyin song you added couldn't be found, the usual song without pinyin was saved in the pinyin song folder under the pinyin file's name. This no longer happens.
+- 🐞 **Mandarin Congregations**: Choosing a Mandarin congregation in **Congregation lookup** left the language as it was. The media language and the language of subtitles are now set to Simplified Chinese, while a profile already in Traditional Chinese stays that way.
+
 ## v26.12.5-custom.2
 
 ### 🐞 Bug Fixes
