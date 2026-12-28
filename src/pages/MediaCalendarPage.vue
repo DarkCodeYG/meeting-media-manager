@@ -1439,15 +1439,28 @@ const restoreAdditionalSongsForPinyin = async (
   }
 };
 
-// Whether the profile's media was fetched with the pinyin songs on
-const hasPinyinMedia = () =>
+const someFetchedMedia = (matches: (item: MediaItem) => boolean) =>
   (lookupPeriod.value?.[currentCongregation.value] ?? []).some((day) =>
     day.mediaSections?.some((section) =>
-      section.items?.some(
-        (item) => item.source === 'dynamic' && isPinyinSong(item.fileUrl),
-      ),
+      section.items?.some((item) => item.source === 'dynamic' && matches(item)),
     ),
   );
+
+// Whether the profile's media was fetched with the pinyin songs on
+const hasPinyinMedia = () =>
+  someFetchedMedia((item) => isPinyinSong(item.fileUrl));
+
+const hasMeetingSongs = () =>
+  someFetchedMedia((item) => item.tag?.type === 'song');
+
+// For a profile that can use pinyin songs: make the toggle show whether its
+// media has them. Without any songs yet, there's nothing to go by.
+const matchPinyinToggleToMedia = () => {
+  const madeWithPinyin = hasPinyinMedia();
+  if (madeWithPinyin || hasMeetingSongs()) {
+    currentState.pinyinActive = madeWithPinyin;
+  }
+};
 
 // Make the pinyin toggle show what the chosen profile's media was fetched
 // with. When the app starts, this page is there before a profile is chosen:
@@ -1456,14 +1469,13 @@ const syncPinyinState = () => {
   const settings = currentSettings.value;
   if (!settings) return;
 
-  const madeWithPinyin = hasPinyinMedia();
   if (!settings.enablePinyinSongs) {
     currentState.pinyinActive = false;
     // Turned off since the media was fetched: it has to be fetched again (see
     // the pinyinActive watcher)
-    if (madeWithPinyin) return;
-  } else if (settings.pinyinSongFolder && madeWithPinyin) {
-    currentState.pinyinActive = true;
+    if (hasPinyinMedia()) return;
+  } else if (settings.pinyinSongFolder) {
+    matchPinyinToggleToMedia();
   }
   lastPinyinState = currentState.pinyinActive;
 };
@@ -3517,15 +3529,13 @@ onMounted(() => {
     selectedDate.value = formatDate(correctDate(), 'YYYY/MM/DD');
   }
 
-  // Restore pinyin state from persisted media (handles migration from non-persisted state)
+  // Restore pinyin state from persisted media (handles migration from
+  // non-persisted state, and a profile chosen while page was unmounted)
   if (
     currentSettings.value?.enablePinyinSongs &&
-    currentSettings.value?.pinyinSongFolder &&
-    !currentState.pinyinActive
+    currentSettings.value?.pinyinSongFolder
   ) {
-    if (hasPinyinMedia()) {
-      currentState.pinyinActive = true;
-    }
+    matchPinyinToggleToMedia();
   }
 
   // Detect pinyin state change (settings disabled or toggled while page was unmounted)
